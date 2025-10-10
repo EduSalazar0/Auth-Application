@@ -1,0 +1,17 @@
+.layout{ display:flex; min-height:100dvh; }
+.left{ flex:1; background: linear-gradient(135deg, #7F56D9, #9E77ED); color:white; display:flex; align-items:center; justify-content:center; padding:24px; }
+.right{ flex:1; display:flex; align-items:center; justify-content:center; padding:24px; }
+.content{ width:100%; max-width:420px; }
+.title{ font-size:28px; margin-bottom:12px; }
+.form-content{ width:100%; }
+#email,#pass{ width:100%; }
+.links{ display:flex; justify-content:space-between; margin-top:12px; }
+.links a{ font-size:14px; color:#6941C6; text-decoration:none; }
+
+
+/* Responsive */
+@media (max-width: 768px){
+.layout{ flex-direction:column; }
+.left{ min-height: 40vh; border-bottom-left-radius: 24px; border-bottom-right-radius: 24px; }
+.right{ padding-top: 12px; }
+}
