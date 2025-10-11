@@ -4,8 +4,6 @@ Aplicación **full-stack** con **login (JWT)** y **CRUD de usuarios**.
 Back-end en **Node.js + Express** (patrón **MVC**) con **Prisma** (PostgreSQL) y validación con **Zod**.  
 Front-end en **React (Vite)** con UI responsive (HTML/CSS + media queries) y **toasts** de confirmación.
 
-> **LOPDP (Ecuador)**: mínimos datos personales, contraseñas **hasheadas** con `bcrypt`, control de acceso por token y configuración sensible en `.env` (no versionado).
-
 ---
 
 ## Tabla de contenidos
