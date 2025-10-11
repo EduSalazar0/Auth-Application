@@ -13,16 +13,7 @@ Front-end en **React (Vite)** con UI responsive (HTML/CSS + media queries) y **t
 - [Requisitos](#requisitos)
 - [Configuración (.env)](#configuración-env)
 - [Instalación y arranque](#instalación-y-arranque)
-- [Probar el flujo completo](#probar-el-flujo-completo)
-- [Estructura de carpetas](#estructura-de-carpetas)
-- [Explicación por módulos (por qué existe cada archivo)](#explicación-por-módulos-por-qué-existe-cada-archivo)
-- [Endpoints REST](#endpoints-rest)
-- [Validar datos en PostgreSQL](#validar-datos-en-postgresql)
 - [Scripts](#scripts)
-- [Troubleshooting](#troubleshooting)
-- [Seguridad y cumplimiento LOPDP](#seguridad-y-cumplimiento-lopdp)
-- [Extensiones sugeridas](#extensiones-sugeridas)
-- [Licencia](#licencia)
 
 ---
 
@@ -96,3 +87,21 @@ cd ../client
 npm install
 npm run dev
 # Abre la URL que imprime Vite, típicamente http://localhost:5173
+
+##Scripts
+
+Server
+npm run dev             # arranque en desarrollo
+npm run build           # compilar TS a dist/
+npm start               # ejecutar build
+npm run prisma:generate # generar cliente Prisma
+npm run prisma:migrate  # aplicar migraciones
+npm run prisma:studio   # UI web para datos
+
+Client
+npm run dev             # Vite dev server
+npm run build           # compilar SPA a client/dist
+npm run preview         # servir build para pruebas locales
+
+
+
