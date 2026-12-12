@@ -4,6 +4,8 @@ Aplicación **full-stack** con **login (JWT)** y **CRUD de usuarios**.
 Back-end en **Node.js + Express** (patrón **MVC**) con **Prisma** (PostgreSQL) y validación con **Zod**.  
 Front-end en **React (Vite)** con UI responsive (HTML/CSS + media queries) y **toasts** de confirmación.
 
+> **Despliegue en Azure con Terraform:** la carpeta [`infra/`](infra/README.md) levanta una VM Linux que instala Apache y publica esta aplicación por el puerto 80.
+
 ---
 
 ## Tabla de contenidos

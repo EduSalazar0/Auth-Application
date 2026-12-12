@@ -1,0 +1,17 @@
+# Terraform: estado y caché local (el estado puede contener datos sensibles)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+*.tfvars
+*.tfvars.json
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Llaves SSH
+*.pem
+id_rsa*

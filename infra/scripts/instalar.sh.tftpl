@@ -1,0 +1,129 @@
+#!/bin/bash
+# -----------------------------------------------------------------------------
+# Script de arranque (custom_data). Terraform lo codifica en Base64 y Azure lo
+# ejecuta como root en el primer encendido de la VM (cloud-init).
+#
+# NOTA: es una plantilla de Terraform (templatefile). Las variables de Bash se
+# escriben como $VAR (sin llaves) para no confundirlas con las de Terraform.
+# -----------------------------------------------------------------------------
+set -euxo pipefail
+exec > >(tee -a /var/log/auth-app-deploy.log) 2>&1
+export DEBIAN_FRONTEND=noninteractive
+
+APP_REPO="${app_repo}"
+APP_COMMIT="${app_commit}"
+APP_DIR=/opt/auth-app
+WEB_DIR=/var/www/auth-app
+APP_USER=authapp
+
+# 1) Servidor web Apache (requisito de la tarea) ------------------------------
+sudo apt update && sudo apt install apache2 -y
+
+# Página temporal mientras se despliega la aplicación (se refresca sola)
+cat > /var/www/html/index.html <<'HTML'
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta http-equiv="refresh" content="20"><title>TechUStart</title></head>
+<body style="font-family:sans-serif;text-align:center;margin-top:15vh">
+<h1>Apache funcionando en Azure</h1>
+<p>Desplegando Auth-Application... esta página se recarga sola cada 20 segundos.</p>
+</body></html>
+HTML
+
+# 2) Memoria swap: Standard_B1s solo tiene 1 GB de RAM y la compilación la necesita
+if [ ! -f /swapfile ]; then
+  fallocate -l 2G /swapfile
+  chmod 600 /swapfile
+  mkswap /swapfile
+  swapon /swapfile
+  echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+
+# 3) Dependencias: Git, Node.js 18 (repos de Ubuntu), PostgreSQL ----------------
+apt install -y git nodejs npm postgresql openssl
+
+# 4) Base de datos local (no se expone: escucha solo en localhost) -------------
+DB_PASS=$(openssl rand -hex 24)
+JWT_SECRET=$(openssl rand -hex 32)
+sudo -u postgres psql -v ON_ERROR_STOP=1 <<SQL
+CREATE USER authapp WITH PASSWORD '$DB_PASS';
+CREATE DATABASE auth_db OWNER authapp;
+SQL
+
+# 5) Código de la aplicación en un commit fijo --------------------------------
+id -u $APP_USER >/dev/null 2>&1 || useradd --system --create-home --shell /usr/sbin/nologin $APP_USER
+git clone "$APP_REPO" $APP_DIR
+git -C $APP_DIR checkout "$APP_COMMIT"
+
+# Variables de entorno de la API (secretos generados en la propia VM)
+cat > /etc/auth-app.env <<ENV
+PORT=4001
+CORS_ORIGIN=
+DATABASE_URL=postgresql://authapp:$DB_PASS@127.0.0.1:5432/auth_db?schema=public
+JWT_SECRET=$JWT_SECRET
+ENV
+chmod 600 /etc/auth-app.env
+
+# 6) Back-end: instalar, migrar la base y compilar TypeScript --------------------
+cd $APP_DIR/server
+npm ci --no-audit --no-fund
+set -a; . /etc/auth-app.env; set +a
+npx prisma generate
+npx prisma migrate deploy
+npm run build
+
+# 7) Front-end: compilar React apuntando a la API en la misma URL (/api) --------
+cd $APP_DIR/client
+npm ci --no-audit --no-fund
+VITE_API_URL=/api npm run build
+mkdir -p $WEB_DIR
+cp -r dist/. $WEB_DIR/
+
+chown -R $APP_USER:$APP_USER $APP_DIR
+
+# 8) La API como servicio de systemd (arranca sola si la VM se reinicia) --------
+cat > /etc/systemd/system/auth-app.service <<UNIT
+[Unit]
+Description=Auth-Application API (Node/Express)
+After=network.target postgresql.service
+Requires=postgresql.service
+
+[Service]
+User=$APP_USER
+WorkingDirectory=$APP_DIR/server
+EnvironmentFile=/etc/auth-app.env
+ExecStart=/usr/bin/node dist/index.js
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now auth-app
+
+# 9) Apache: sirve el front-end y reenvía /api a Node (todo por el puerto 80) ---
+a2enmod proxy proxy_http
+cat > /etc/apache2/sites-available/auth-app.conf <<CONF
+<VirtualHost *:80>
+    DocumentRoot $WEB_DIR
+
+    ProxyPreserveHost On
+    ProxyPass        /api http://127.0.0.1:4001/api
+    ProxyPassReverse /api http://127.0.0.1:4001/api
+
+    <Directory $WEB_DIR>
+        Options -Indexes
+        AllowOverride None
+        Require all granted
+        # Rutas de React Router (/login, /dashboard...) vuelven a index.html
+        FallbackResource /index.html
+    </Directory>
+
+    ErrorLog /var/log/apache2/auth-app-error.log
+    CustomLog /var/log/apache2/auth-app-access.log combined
+</VirtualHost>
+CONF
+a2dissite 000-default
+a2ensite auth-app
+systemctl reload apache2
+
+echo "Despliegue de Auth-Application terminado"
