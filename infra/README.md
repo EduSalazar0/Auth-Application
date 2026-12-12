@@ -72,7 +72,7 @@ terraform apply
 Al terminar, Terraform imprime `ip_publica` y `url_aplicacion`.
 
 - **De inmediato:** la URL muestra la página temporal de Apache.
-- **Entre 10 y 15 minutos después:** aparece la aplicación. En una B1s, la instalación de Node y PostgreSQL y la compilación tardan ese tiempo.
+- **Unos 5 minutos después:** aparece la aplicación (medido con `Standard_B2ats_v2`). Es lo que tarda la VM en instalar Node y PostgreSQL y en compilar la app.
 
 Prueba rápida de la API:
 
@@ -82,13 +82,18 @@ curl.exe http://<ip_publica>/api/health
 
 Respuesta esperada: `{"ok":true}`.
 
-### Cambiar región o tamaño
+### Cambiar región o tamaño (Azure for Students)
+
+Los valores por defecto (`eastus` y `Standard_B1s`) son los que pide el enunciado. Una suscripción **Azure for Students** suele restringir ambos:
+
+- Una política solo permite algunas regiones. En esta suscripción son `northcentralus`, `canadacentral`, `francecentral`, `spaincentral` y `chilecentral`. Con `eastus`, `apply` falla con el error `RequestDisallowedByAzure`.
+- `Standard_B1s` aparece como `NotAvailableForSubscription` en esas regiones. Se reemplaza por `Standard_B2ats_v2`, el tamaño de la capa gratuita actual (x64, 2 vCPU, 1 GB de RAM).
+
+Las variables permiten cambiar ambos sin tocar el código:
 
 ```powershell
-terraform apply -var="azure_region=eastus2" -var="tamano_vm=Standard_B2s"
+terraform apply -var="azure_region=northcentralus" -var="tamano_vm=Standard_B2ats_v2"
 ```
-
-Las suscripciones Azure for Students pueden restringir regiones o tamaños. Si `eastus` falla, prueba otra región permitida.
 
 ## Ver el progreso sin SSH
 
